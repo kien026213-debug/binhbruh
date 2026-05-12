@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life Balance Analyzer | Đánh giá sự cân bằng cuộc sống</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #2D5A27;
+            --secondary-color: #E8F5E9;
+            --accent-color: #4CAF50;
+            --text-dark: #1A1A1A;
+            --text-light: #666;
+            --white: #ffffff;
+            --shadow: 0 10px 30px rgba(0,0,0,0.08);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f2f5;
+            color: var(--text-dark);
+            line-height: 1.6;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            background: var(--white);
+            max-width: 700px;
+            width: 100%;
+            padding: 40px;
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        .header { text-align: center; margin-bottom: 30px; }
+        .header h1 { font-size: 28px; color: var(--primary-color); margin-bottom: 10px; }
+        .header p { color: var(--text-light); }
+
+        .progress-container {
+            background: var(--secondary-color);
+            height: 8px;
+            border-radius: 4px;
+            margin-bottom: 30px;
+            overflow: hidden;
+        }
+
+        #progress-bar {
+            background: var(--accent-color);
+            height: 100%;
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        .question-card { margin-bottom: 25px; }
+        .question-text { font-weight: 600; font-size: 18px; margin-bottom: 15px; display: block; }
+
+        .options { display: grid; gap: 12px; }
+
+        .option-item {
+            border: 2px solid #eee;
+            padding: 15px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+        }
+
+        .option-item:hover { border-color: var(--accent-color); background: var(--secondary-color); }
+        .option-item input { margin-right: 15px; accent-color: var(--accent-color); }
+
+        .option-item.active {
+            border-color: var(--accent-color);
+            background: var(--secondary-color);
+            font-weight: 600;
+        }
+
+        #btn-next {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: opacity 0.3s;
+        }
+
+        #btn-next:disabled { opacity: 0.5; cursor: not-allowed; }
+
+        /* Results Styling */
+        #result-area { display: none; text-align: center; }
+        .score-circle {
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            background: var(--primary-color);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            font-weight: bold;
+            margin: 0 auto 20px;
+        }
+        .recommendation {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 16px;
+            text-align: left;
+            margin-top: 20px;
+            border-left: 5px solid var(--accent-color);
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="quiz-area">
+        <div class="header">
+            <h1>Life Balance Analyzer</h1>
+            <p>Khám phá mức độ cân bằng giữa công việc và cuộc sống của bạn.</p>
+        </div>
+
+        <div class="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+
+        <div id="question-container">
+            </div>
+
+        <button id="btn-next" disabled>Tiếp theo</button>
+    </div>
+
+    <div id="result-area">
+        <div class="header">
+            <h1>Kết quả của bạn</h1>
+        </div>
+        <div class="score-circle" id="final-score">0</div>
+        <h2 id="result-status">Đang tính toán...</h2>
+        <div class="recommendation" id="advice-content">
+            </div>
+        <button id="btn-next" onclick="location.reload()" style="margin-top: 30px; background: #666;">Thực hiện lại</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            q: "Bạn có thường xuyên làm việc ngoài giờ (quá 8-9 tiếng/ngày) không?",
+            options: [
+                { text: "Rất hiếm khi", points: 4 },
+                { text: "Thỉnh thoảng (1-2 lần/tuần)", points: 3 },
+                { text: "Thường xuyên (3-4 lần/tuần)", points: 2 },
+                { text: "Hầu như mỗi ngày", points: 1 }
+            ]
+        },
+        {
+            q: "Chất lượng giấc ngủ của bạn trong 30 ngày qua như thế nào?",
+            options: [
+                { text: "Ngủ sâu, đủ 7-8 tiếng", points: 4 },
+                { text: "Tạm ổn, đôi khi trằn trọc", points: 3 },
+                { text: "Hay giật mình hoặc ngủ ít hơn 6 tiếng", points: 2 },
+                { text: "Thường xuyên mất ngủ/mệt mỏi khi dậy", points: 1 }
+            ]
+        },
+        {
+            q: "Bạn dành bao nhiêu thời gian cho sở thích hoặc người thân mỗi ngày?",
+            options: [
+                { text: "Trên 2 tiếng", points: 4 },
+                { text: "Khoảng 1 tiếng", points: 3 },
+                { text: "Rất ít (dưới 30 phút)", points: 2 },
+                { text: "Hoàn toàn không có thời gian", points: 1 }
+            ]
+        },
+        {
+            q: "Bạn có cảm thấy áp lực/lo lắng khi nghĩ về công việc vào ngày nghỉ không?",
+            options: [
+                { text: "Không bao giờ, tôi ngắt kết nối hoàn toàn", points: 4 },
+                { text: "Hiếm khi", points: 3 },
+                { text: "Thỉnh thoảng vẫn kiểm tra email/tin nhắn", points: 2 },
+                { text: "Luôn luôn thấy ám ảnh", points: 1 }
+            ]
+        }
+    ];
+
+    let currentStep = 0;
+    let totalScore = 0;
+
+    const qContainer = document.getElementById('question-container');
+    const progressBar = document.getElementById('progress-bar');
+    const nextBtn = document.getElementById('btn-next');
+    const quizArea = document.getElementById('quiz-area');
+    const resultArea = document.getElementById('result-area');
+
+    function loadQuestion() {
+        const question = questions[currentStep];
+        let html = `
+            <div class="question-card">
+                <span class="question-text">${currentStep + 1}. ${question.q}</span>
+                <div class="options">
+        `;
+        
+        question.options.forEach((opt, index) => {
+            html += `
+                <div class="option-item" onclick="selectOption(${index}, ${opt.points})">
+                    <input type="radio" name="q${currentStep}" id="opt${index}">
+                    <label>${opt.text}</label>
+                </div>
+            `;
+        });
+
+        html += `</div></div>`;
+        qContainer.innerHTML = html;
+        
+        // Update progress bar
+        const progress = ((currentStep) / questions.length) * 100;
+        progressBar.style.width = `${progress}%`;
+    }
+
+    window.selectOption = (index, points) => {
+        const items = document.querySelectorAll('.option-item');
+        items.forEach(item => item.classList.remove('active'));
+        items[index].classList.add('active');
+        items[index].querySelector('input').checked = true;
+        
+        nextBtn.disabled = false;
+        nextBtn.dataset.currentPoints = points;
+    };
+
+    nextBtn.addEventListener('click', () => {
+        totalScore += parseInt(nextBtn.dataset.currentPoints);
+        currentStep++;
+
+        if (currentStep < questions.length) {
+            loadQuestion();
+            nextBtn.disabled = true;
+        } else {
+            showResults();
+        }
+    });
+
+    function showResults() {
+        quizArea.classList.add('hidden');
+        resultArea.style.display = 'block';
+        progressBar.style.width = `100%`;
+        
+        const finalScoreDisplay = document.getElementById('final-score');
+        const statusDisplay = document.getElementById('result-status');
+        const adviceDisplay = document.getElementById('advice-content');
+
+        finalScoreDisplay.innerText = totalScore;
+
+        if (totalScore >= 14) {
+            statusDisplay.innerText = "Trạng thái: Cân bằng lý tưởng";
+            statusDisplay.style.color = "#4CAF50";
+            adviceDisplay.innerHTML = "<strong>Khuyến nghị:</strong> Bạn đang quản lý cuộc sống rất tốt. Hãy duy trì các ranh giới hiện tại. Để nâng cao hơn, bạn có thể bắt đầu chia sẻ kinh nghiệm quản lý thời gian cho đồng nghiệp hoặc thử sức với một kỹ năng mới mà bạn yêu thích.";
+        } else if (totalScore >= 9) {
+            statusDisplay.innerText = "Trạng thái: Bấp bênh";
+            statusDisplay.style.color = "#FFA000";
+            adviceDisplay.innerHTML = "<strong>Khuyến nghị:</strong> Ranh giới giữa công việc và đời sống của bạn đang dần mờ nhạt. Hãy áp dụng quy tắc <b>'Digital Detox'</b> 1 tiếng trước khi ngủ và tập từ chối những đầu việc không cần thiết. Bạn cần ưu tiên giấc ngủ hơn trong thời gian này.";
+        } else {
+            statusDisplay.innerText = "Trạng thái: Báo động (Burnout)";
+            statusDisplay.style.color = "#D32F2F";
+            adviceDisplay.innerHTML = "<strong>Khuyến nghị:</strong> Bạn đang ở ngưỡng kiệt sức. Cần có một kỳ nghỉ ngắn ngay lập tức. Hãy thảo luận với quản lý về khối lượng công việc và tìm kiếm sự hỗ trợ từ gia đình. Sức khỏe của bạn là tài sản quan trọng nhất, hãy dừng lại trước khi quá muộn.";
+        }
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
